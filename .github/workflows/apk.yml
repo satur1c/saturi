@@ -38,23 +38,21 @@ jobs:
       - name: Signing key
         run: |
           mkdir -p ~/.android
-          if [ -f debug.keystore ]; then
-            cp debug.keystore ~/.android/debug.keystore
-          else
-            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-            cp ~/.android/debug.keystore debug.keystore
-            git config user.name "bot"
-            git config user.email "bot@users.noreply.github.com"
-            git add debug.keystore
-            git commit -m "add signing key"
-            git push
-          fi
+          test -s debug.keystore
+          cp debug.keystore ~/.android/debug.keystore
+          keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey
       - name: Mirror for Maven Central
         run: |
           mkdir -p ~/.gradle
           printf '%s\n' "allprojects {" "  buildscript.repositories.all { r -> if (r instanceof MavenArtifactRepository && r.url.toString().contains('maven.apache.org')) r.url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }" "  repositories.all { r -> if (r instanceof MavenArtifactRepository && r.url.toString().contains('maven.apache.org')) r.url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }" "}" > ~/.gradle/init.gradle
       - name: Build apk
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Verify APK signing and version
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          BT=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$BT" verify --print-certs "$APK"
+          "$(dirname "$BT")/aapt" dump badging "$APK" | head -n 1
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk SATURI.apk
       - uses: actions/upload-artifact@v4
