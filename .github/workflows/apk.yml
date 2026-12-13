@@ -24,6 +24,7 @@ jobs:
           npx cap add android
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><application#' android/app/src/main/AndroidManifest.xml
           npx cap sync android
+          cmp index.html android/app/src/main/assets/public/index.html
       - name: Generate SATURI icons
         run: |
           mkdir -p assets
@@ -98,9 +99,16 @@ jobs:
           echo "Actual certificate: $ACTUAL"
           test "$EXPECTED" = "$ACTUAL"
           "$(dirname "$BT")/aapt" dump badging "$APK" | sed -n '1p'
+      - name: Verify packaged HTML
+        run: |
+          unzip -p android/app/build/outputs/apk/debug/app-debug.apk assets/public/index.html > packaged.html
+          cmp index.html packaged.html
+          grep -q "customDeleteDirect" packaged.html
+          grep -q "customFlatDirect" packaged.html
+          echo "Verified source commit $GITHUB_SHA"
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk SATURI.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "SATURI-${GITHUB_RUN_NUMBER}.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: SATURI
-          path: SATURI.apk
+          name: SATURI-${{ github.run_number }}
+          path: SATURI-${{ github.run_number }}.apk
