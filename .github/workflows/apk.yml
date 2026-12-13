@@ -22,6 +22,12 @@ jobs:
           npx cap add android
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><application#' android/app/src/main/AndroidManifest.xml
           npx cap sync android
+      - name: Generate SATURI icons
+        run: |
+          if [ -f assets/icon.png ]; then
+            npm install --no-save @capacitor/assets
+            npx capacitor-assets generate --android --assetPath assets
+          fi
       - name: Signing key
         run: |
           mkdir -p ~/.android
