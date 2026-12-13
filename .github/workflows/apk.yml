@@ -30,6 +30,29 @@ jobs:
           cp icon.png assets/icon.png
           npm install --no-save @capacitor/assets
           npx capacitor-assets generate --android --assetPath assets
+      - name: Fix startup splash layout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          p=Path('android/app/src/main/res/values/styles.xml')
+          tree=ET.parse(p)
+          root=tree.getroot()
+          for style in root.findall('style'):
+              if style.get('name') in ('AppTheme','AppTheme.NoActionBar','AppTheme.NoActionBarLaunch'):
+                  for item in list(style):
+                      if item.get('name') in ('android:windowActionBar','android:windowNoTitle','windowActionBar','windowNoTitle'):
+                          style.remove(item)
+                  for name,value in [('android:windowActionBar','false'),('android:windowNoTitle','true'),('windowActionBar','false'),('windowNoTitle','true')]:
+                      ET.SubElement(style,'item',name=name).text=value
+              if style.get('name')=='AppTheme.NoActionBarLaunch':
+                  for item in list(style):
+                      if item.get('name') in ('android:background','android:windowBackground','windowSplashScreenAnimatedIcon','windowSplashScreenBackground'):
+                          style.remove(item)
+                  ET.SubElement(style,'item',name='windowSplashScreenBackground').text='#141014'
+                  ET.SubElement(style,'item',name='windowSplashScreenAnimatedIcon').text='@mipmap/ic_launcher'
+          tree.write(p,encoding='utf-8',xml_declaration=True)
+          PY
       - name: Set increasing Android version
         run: |
           sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode $((100000 + GITHUB_RUN_NUMBER))/" android/app/build.gradle
