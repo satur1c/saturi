@@ -24,10 +24,15 @@ jobs:
           npx cap sync android
       - name: Generate SATURI icons
         run: |
-          if [ -f assets/icon.png ]; then
-            npm install --no-save @capacitor/assets
-            npx capacitor-assets generate --android --assetPath assets
-          fi
+          mkdir -p assets
+          cp icon.png assets/icon.png
+          npm install --no-save @capacitor/assets
+          npx capacitor-assets generate --android --assetPath assets
+      - name: Set increasing Android version
+        run: |
+          sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode $((100000 + GITHUB_RUN_NUMBER))/" android/app/build.gradle
+          sed -i -E "s/versionName[[:space:]]+\"[^\"]*\"/versionName \"1.0.${GITHUB_RUN_NUMBER}\"/" android/app/build.gradle
+          grep -E 'versionCode|versionName' android/app/build.gradle
       - name: Signing key
         run: |
           mkdir -p ~/.android
