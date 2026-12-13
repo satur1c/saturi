@@ -55,7 +55,9 @@ jobs:
           printf '%s\n' "allprojects {" "  buildscript.repositories.all { r -> if (r instanceof MavenArtifactRepository && r.url.toString().contains('maven.apache.org')) r.url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }" "  repositories.all { r -> if (r instanceof MavenArtifactRepository && r.url.toString().contains('maven.apache.org')) r.url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }" "}" > ~/.gradle/init.gradle
       - name: Build apk
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk SATURI.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: saturi-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: SATURI
+          path: SATURI.apk
